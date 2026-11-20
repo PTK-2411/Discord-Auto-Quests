@@ -764,3 +764,104 @@ test('Tier 1 & Tier 2 - F9: Token Copy to Clipboard & UI State (v2.4.1)', async 
   });
 });
 
+test('Tier 1 & Tier 2 - F10: Special Celebration Events Banner & Notifications', async (t) => {
+  await t.test('T1.F10.1: Displays PTKhoa birthday banner during 17/11 to 24/11 with icon, title, and description', async () => {
+    const popup = createPopupSandbox();
+    const birthdayDate = new Date('2026-11-20T12:00:00Z');
+    const event = popup.sandbox.getActiveSpecialEvent(birthdayDate);
+
+    assert.ok(event, 'Must detect active event on 20/11');
+    assert.equal(event.id, 'ptk_birthday');
+    assert.equal(event.icon, '🎂');
+
+    await popup.sandbox.renderSpecialEventBanner(event);
+    assert.equal(popup.elements.eventBanner.classList.contains('hidden'), false);
+    assert.equal(popup.elements.eventBannerIcon.textContent, '🎂');
+    assert.ok(popup.elements.eventBannerTitle.textContent.includes('PTKhoa'));
+  });
+
+  await t.test('T1.F10.2: Language toggle dynamically updates event banner text in both English and Vietnamese', async () => {
+    const popup = createPopupSandbox();
+    const event = popup.sandbox.getActiveSpecialEvent(new Date('2026-11-20T12:00:00Z'));
+    await popup.sandbox.renderSpecialEventBanner(event);
+
+    // Default English
+    assert.ok(popup.elements.eventBannerTitle.textContent.includes('Happy Birthday PTKhoa!'));
+
+    // Switch to Vietnamese
+    popup.sandbox.setLanguage('vi');
+    assert.ok(popup.elements.eventBannerTitle.textContent.includes('Chúc Mừng Sinh Nhật Tác Giả PTKhoa!'));
+    assert.ok(popup.elements.eventBannerDesc.textContent.includes('Chúc PTKhoa một ngày sinh nhật'));
+
+    // Switch back to English
+    popup.sandbox.setLanguage('en');
+    assert.ok(popup.elements.eventBannerTitle.textContent.includes('Happy Birthday PTKhoa!'));
+  });
+
+  await t.test('T2.F10.3: Date outside all event ranges hides event banner', async () => {
+    const popup = createPopupSandbox();
+    await new Promise(r => setTimeout(r, 10));
+    const nonEventDate = new Date('2026-06-15T12:00:00Z');
+    const event = popup.sandbox.getActiveSpecialEvent(nonEventDate);
+    assert.equal(event, null);
+
+    await popup.sandbox.renderSpecialEventBanner(event);
+    assert.ok(popup.elements.eventBanner.classList.contains('hidden'));
+  });
+
+  await t.test('T2.F10.4: Clicking dismiss button hides event banner and stores daily dismiss flag', async () => {
+    const popup = createPopupSandbox();
+    const event = popup.sandbox.getActiveSpecialEvent(new Date('2026-11-20T12:00:00Z'));
+    await popup.sandbox.renderSpecialEventBanner(event);
+    assert.equal(popup.elements.eventBanner.classList.contains('hidden'), false);
+
+    // Click dismiss
+    popup.elements.btnDismissEvent.click();
+    assert.ok(popup.elements.eventBanner.classList.contains('hidden'));
+
+    const todayStr = new Date().toISOString().split('T')[0];
+    const stored = await popup.sandbox.chrome.storage.local.get([`dismissed_event_${event.id}_${todayStr}`]);
+    assert.equal(stored[`dismissed_event_${event.id}_${todayStr}`], true);
+  });
+
+  await t.test('T2.F10.5: Cross-year and other holiday event boundaries evaluate correctly', () => {
+    const popup = createPopupSandbox();
+
+    // New Year Dec 31
+    const newYearEve = popup.sandbox.getActiveSpecialEvent(new Date('2026-12-31T12:00:00Z'));
+    assert.ok(newYearEve);
+    assert.equal(newYearEve.id, 'new_year');
+
+    // New Year Jan 1
+    const newYearDay = popup.sandbox.getActiveSpecialEvent(new Date('2027-01-01T12:00:00Z'));
+    assert.ok(newYearDay);
+    assert.equal(newYearDay.id, 'new_year');
+
+    // Women's Day March 8
+    const womensDay = popup.sandbox.getActiveSpecialEvent(new Date('2027-03-08T12:00:00Z'));
+    assert.ok(womensDay);
+    assert.equal(womensDay.id, 'womens_day');
+
+    // Special Aug 3
+    const aug3 = popup.sandbox.getActiveSpecialEvent(new Date('2027-08-03T12:00:00Z'));
+    assert.ok(aug3);
+    assert.equal(aug3.id, 'august_3rd');
+
+    // Vietnam National Day Sept 2
+    const vnDay = popup.sandbox.getActiveSpecialEvent(new Date('2027-09-02T12:00:00Z'));
+    assert.ok(vnDay);
+    assert.equal(vnDay.id, 'vietnam_national_day');
+
+    // Halloween Oct 31
+    const halloween = popup.sandbox.getActiveSpecialEvent(new Date('2027-10-31T12:00:00Z'));
+    assert.ok(halloween);
+    assert.equal(halloween.id, 'halloween');
+
+    // Christmas Dec 25
+    const christmas = popup.sandbox.getActiveSpecialEvent(new Date('2027-12-25T12:00:00Z'));
+    assert.ok(christmas);
+    assert.equal(christmas.id, 'christmas');
+  });
+});
+
+

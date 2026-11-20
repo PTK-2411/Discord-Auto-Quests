@@ -278,6 +278,200 @@ const btnDismissUpdate = document.getElementById('btnDismissUpdate');
 const btnReloadExtension = document.getElementById('btnReloadExtension');
 let currentUpdateState = null;
 
+// Special Event banner elements
+const eventBanner = document.getElementById('eventBanner');
+const eventBannerIcon = document.getElementById('eventBannerIcon');
+const eventBannerTitle = document.getElementById('eventBannerTitle');
+const eventBannerDesc = document.getElementById('eventBannerDesc');
+const btnDismissEvent = document.getElementById('btnDismissEvent');
+let activeSpecialEvent = null;
+let isEventDismissedThisSession = false;
+
+// Special celebration events configuration
+const SPECIAL_EVENTS = [
+  {
+    id: 'ptk_birthday',
+    // 1 week before 24/11 (from 17/11) to the end of 24/11
+    startMonth: 11,
+    startDay: 17,
+    endMonth: 11,
+    endDay: 24,
+    icon: '🎂',
+    title: {
+      en: 'Happy Birthday PTKhoa! 🎉',
+      vi: 'Chúc Mừng Sinh Nhật Tác Giả PTKhoa! 🎉'
+    },
+    desc: {
+      en: 'Wishing PTKhoa a joyful birthday and continued success with Discord Auto Quests!',
+      vi: 'Chúc PTKhoa một ngày sinh nhật thật nhiều niềm vui, sức khỏe và luôn thành công!'
+    }
+  },
+  {
+    id: 'new_year',
+    // 31/12 to 02/01
+    startMonth: 12,
+    startDay: 31,
+    endMonth: 1,
+    endDay: 2,
+    icon: '🎆',
+    title: {
+      en: 'Happy New Year! 🎆',
+      vi: 'Chúc Mừng Năm Mới! 🎆'
+    },
+    desc: {
+      en: 'Wishing you a happy, healthy, and successful New Year!',
+      vi: 'Chúc bạn một năm mới an khang thịnh vượng, dồi dào sức khỏe và vạn sự như ý!'
+    }
+  },
+  {
+    id: 'womens_day',
+    // 08/03 (Quốc tế Phụ nữ)
+    startMonth: 3,
+    startDay: 8,
+    endMonth: 3,
+    endDay: 8,
+    icon: '💐',
+    title: {
+      en: "Happy International Women's Day! 💐",
+      vi: 'Chúc Mừng Ngày Quốc Tế Phụ Nữ 8/3! 💐'
+    },
+    desc: {
+      en: 'Wishing all amazing women happiness, joy, and success!',
+      vi: 'Chúc một nửa thế giới luôn xinh đẹp, rạng rỡ, hạnh phúc và thành công!'
+    }
+  },
+  {
+    id: 'august_3rd',
+    // 03/08
+    startMonth: 8,
+    startDay: 3,
+    endMonth: 8,
+    endDay: 3,
+    icon: '✨',
+    title: {
+      en: 'Special Celebration (Aug 3)! ✨',
+      vi: 'Sự Kiện Đặc Biệt 3/8! ✨'
+    },
+    desc: {
+      en: 'Wishing you a wonderful day and happy questing!',
+      vi: 'Chúc bạn một ngày tuyệt vời và làm nhiệm vụ Discord thật suôn sẻ!'
+    }
+  },
+  {
+    id: 'vietnam_national_day',
+    // 02/09 (Quốc khánh Việt Nam)
+    startMonth: 9,
+    startDay: 2,
+    endMonth: 9,
+    endDay: 2,
+    icon: '⭐',
+    title: {
+      en: 'Happy Vietnam National Day! ⭐',
+      vi: 'Chúc Mừng Quốc Khánh Việt Nam 2/9! ⭐'
+    },
+    desc: {
+      en: 'Celebrating Vietnam National Day with pride and joy!',
+      vi: 'Nhiệt liệt chào mừng ngày Quốc khánh 2/9! Tự hào Việt Nam!'
+    }
+  },
+  {
+    id: 'halloween',
+    // 31/10
+    startMonth: 10,
+    startDay: 31,
+    endMonth: 10,
+    endDay: 31,
+    icon: '🎃',
+    title: {
+      en: 'Happy Halloween! 🎃',
+      vi: 'Chúc Mừng Halloween! 🎃'
+    },
+    desc: {
+      en: 'Trick or treat! Wishing you a spooktacular and fun day!',
+      vi: 'Chúc bạn một mùa Halloween thú vị, bất ngờ và ngập tràn niềm vui!'
+    }
+  },
+  {
+    id: 'christmas',
+    // 24/12 to 25/12
+    startMonth: 12,
+    startDay: 24,
+    endMonth: 12,
+    endDay: 25,
+    icon: '🎄',
+    title: {
+      en: 'Merry Christmas! 🎄',
+      vi: 'Chúc Mừng Giáng Sinh! 🎄'
+    },
+    desc: {
+      en: 'Wishing you peace, warmth, and holiday joy!',
+      vi: 'Chúc bạn một mùa Giáng sinh an lành, ấm áp và hạnh phúc bên gia đình!'
+    }
+  }
+];
+
+function isDateInEventRange(month, day, event) {
+  const { startMonth, startDay, endMonth, endDay } = event;
+  if (startMonth === endMonth) {
+    return month === startMonth && day >= startDay && day <= endDay;
+  }
+  if (startMonth < endMonth) {
+    if (month === startMonth) return day >= startDay;
+    if (month === endMonth) return day <= endDay;
+    return month > startMonth && month < endMonth;
+  }
+  if (startMonth > endMonth) {
+    if (month === startMonth) return day >= startDay;
+    if (month === endMonth) return day <= endDay;
+    return month > startMonth || month < endMonth;
+  }
+  return false;
+}
+
+function getActiveSpecialEvent(date = new Date()) {
+  const month = date.getMonth() + 1;
+  const day = date.getDate();
+  for (const ev of SPECIAL_EVENTS) {
+    if (isDateInEventRange(month, day, ev)) {
+      return ev;
+    }
+  }
+  return null;
+}
+
+function showSpecialEventBanner(event) {
+  if (!eventBanner) return;
+  eventBanner.classList.remove('hidden');
+  if (eventBannerIcon) eventBannerIcon.textContent = event.icon || '🎉';
+  const titleText = (event.title && (event.title[currentLang] || event.title.en)) || '';
+  const descText = (event.desc && (event.desc[currentLang] || event.desc.en)) || '';
+  if (eventBannerTitle) eventBannerTitle.textContent = titleText;
+  if (eventBannerDesc) eventBannerDesc.textContent = descText;
+}
+
+async function renderSpecialEventBanner(event = getActiveSpecialEvent()) {
+  activeSpecialEvent = event;
+  if (!eventBanner) return;
+
+  if (!event || isEventDismissedThisSession) {
+    eventBanner.classList.add('hidden');
+    return;
+  }
+
+  showSpecialEventBanner(event);
+
+  const todayStr = new Date().toISOString().split('T')[0];
+  const dismissKey = `dismissed_event_${event.id}_${todayStr}`;
+  if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
+    try {
+      const res = await chrome.storage.local.get([dismissKey]);
+      if (res && res[dismissKey]) {
+        eventBanner.classList.add('hidden');
+      }
+    } catch {}
+  }
+}
+
 function parseSemVer(versionStr) {
   if (typeof versionStr !== 'string') return [0, 0, 0];
   const cleaned = versionStr.trim().replace(/^[vV]/, '');
@@ -780,6 +974,11 @@ function applyTranslations() {
     if (btnDismissUpdate) btnDismissUpdate.textContent = t('btnDismissUpdate');
     if (btnReloadExtension) btnReloadExtension.textContent = t('btnReloadExtension');
   }
+
+  // Update special event banner language if visible
+  if (eventBanner && !eventBanner.classList.contains('hidden') && activeSpecialEvent) {
+    showSpecialEventBanner(activeSpecialEvent);
+  }
 }
 
 function setLanguage(lang) {
@@ -823,6 +1022,9 @@ async function loadData() {
 
   // Check update status
   checkUpdateStatus();
+
+  // Render special event celebration banner if active
+  renderSpecialEventBanner();
 }
 
 async function checkUpdateStatus() {
@@ -1395,6 +1597,18 @@ if (btnDismissUpdate) {
     if (updateBanner) updateBanner.classList.add('hidden');
     if (currentUpdateState && currentUpdateState.latestVersion) {
       chrome.storage.local.set({ dismissedUpdateVersion: currentUpdateState.latestVersion });
+    }
+  });
+}
+
+if (btnDismissEvent) {
+  btnDismissEvent.addEventListener('click', () => {
+    isEventDismissedThisSession = true;
+    if (eventBanner) eventBanner.classList.add('hidden');
+    if (activeSpecialEvent && typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
+      const todayStr = new Date().toISOString().split('T')[0];
+      const dismissKey = `dismissed_event_${activeSpecialEvent.id}_${todayStr}`;
+      chrome.storage.local.set({ [dismissKey]: true });
     }
   });
 }

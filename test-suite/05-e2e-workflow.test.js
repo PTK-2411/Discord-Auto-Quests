@@ -360,6 +360,22 @@ test('Tier 3 - Cross-Feature Combinations & State Machine Interactions', async (
     const progressCalls = bg.discordMock.calls.filter(c => c.pathname.includes('/video-progress'));
     assert.ok(progressCalls.length > 0, 'Must execute quests automatically on startup');
   });
+
+  await t.test('T3.16: onStartup and onInstalled trigger special events notification for active events (PTKhoa birthday)', async () => {
+    const bg = createBackgroundSandbox();
+    await bg.triggerStartup();
+
+    // Check if notification was dispatched (since today 20/11 is during PTKhoa birthday 17/11-24/11)
+    const notifs = bg.notifications;
+    const birthdayNotif = notifs.find(n => n.title && n.title.includes('PTKhoa'));
+    assert.ok(birthdayNotif, 'Must trigger special event notification for PTKhoa birthday');
+    assert.ok(birthdayNotif.title.includes('🎂'));
+
+    // Verify anti-spam: second call should not duplicate notification on the same day
+    const notifCountBefore = bg.notifications.length;
+    await bg.sandbox.checkSpecialEventNotification();
+    assert.equal(bg.notifications.length, notifCountBefore, 'Must not duplicate notification on the same day');
+  });
 });
 
 test('Tier 4 - Real-World Application Scenarios (Integration Workflows)', async (t) => {

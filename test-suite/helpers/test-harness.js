@@ -94,6 +94,9 @@ function createMockElement(id = '', tag = 'div') {
     },
     focus: () => {},
     select: () => {},
+    click: () => {
+      elem.dispatch('click');
+    },
     querySelector: (sel) => createMockElement('', 'span'),
     querySelectorAll: (sel) => [],
     get children() {
@@ -132,6 +135,11 @@ function createMockDocument(options = {}) {
     btnAcceptUpdate: createMockElement('btnAcceptUpdate', 'button'),
     btnDismissUpdate: createMockElement('btnDismissUpdate', 'button'),
     btnReloadExtension: createMockElement('btnReloadExtension', 'button'),
+    eventBanner: createMockElement('eventBanner', 'div'),
+    eventBannerIcon: createMockElement('eventBannerIcon', 'span'),
+    eventBannerTitle: createMockElement('eventBannerTitle', 'div'),
+    eventBannerDesc: createMockElement('eventBannerDesc', 'div'),
+    btnDismissEvent: createMockElement('btnDismissEvent', 'button'),
     tokenBadgeLabel: createMockElement('tokenBadgeLabel', 'span'),
     tokenStatusText: createMockElement('tokenStatusText', 'span'),
     btnCopyToken: createMockElement('btnCopyToken', 'button'),
@@ -151,6 +159,7 @@ function createMockDocument(options = {}) {
   elements.userAvatar.src = 'icons/icon48.png';
   elements.autoRunToggle.checked = true;
   elements.updateBanner.classList.add('hidden');
+  elements.eventBanner.classList.add('hidden');
 
   const tabBtn1 = createMockElement('', 'button');
   tabBtn1.classList.add('tab-btn', 'active');
@@ -197,22 +206,22 @@ function createStorage(initial = {}) {
   return {
     _data: store,
     local: {
-      get: async (keys) => {
-        if (!keys) return { ...store };
-        if (typeof keys === 'string') return { [keys]: store[keys] };
-        if (Array.isArray(keys)) {
+      get: async (keys, callback) => {
+        let result = { ...store };
+        if (typeof keys === 'string') result = { [keys]: store[keys] };
+        else if (Array.isArray(keys)) {
           const res = {};
           keys.forEach(k => { res[k] = store[k]; });
-          return res;
-        }
-        if (typeof keys === 'object') {
+          result = res;
+        } else if (typeof keys === 'object' && keys !== null) {
           const res = {};
           for (const k in keys) {
             res[k] = store[k] !== undefined ? store[k] : keys[k];
           }
-          return res;
+          result = res;
         }
-        return { ...store };
+        if (typeof callback === 'function') callback(result);
+        return result;
       },
       set: async (items) => {
         Object.assign(store, items);
