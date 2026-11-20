@@ -154,6 +154,7 @@ const TRANSLATIONS = {
 
 // Log string translations between English and Vietnamese
 const LOG_TRANSLATIONS = [
+  { vi: 'Mở trình duyệt khi bật tự động — đang kiểm tra nhiệm vụ và thực hiện...', en: 'Browser opened with Auto-run enabled — checking quests and executing...' },
   { vi: 'Khởi động tiến trình Discord Auto Quests...', en: 'Starting Discord Auto Quests process...' },
   { vi: 'Khởi động tiến trình làm nhiệm vụ đơn lẻ', en: 'Starting single quest execution' },
   { vi: 'Bắt đầu thực hiện nhiệm vụ:', en: 'Starting execution for quest:' },

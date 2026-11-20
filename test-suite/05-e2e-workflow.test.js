@@ -340,6 +340,26 @@ test('Tier 3 - Cross-Feature Combinations & State Machine Interactions', async (
     assert.equal(res2?.success, false);
     assert.ok(res2?.error?.includes('No token') || res2?.error?.includes('Chưa có token'));
   });
+
+  await t.test('T3.15: onStartup with autoRunEnabled triggers quest check and immediate execution', async () => {
+    const videoQuest = JSON.parse(JSON.stringify(fixtures.mockVideoQuest));
+    const bg = createBackgroundSandbox({
+      initialStorage: {
+        token: 'startup-auth-token-123',
+        autoRunEnabled: true
+      },
+      quests: [videoQuest]
+    });
+
+    await bg.triggerStartup();
+    await new Promise(r => setTimeout(r, 60));
+
+    const questCalls = bg.discordMock.calls.filter(c => c.pathname === '/quests/@me');
+    assert.ok(questCalls.length > 0, 'Must check quests via GET /quests/@me on startup');
+
+    const progressCalls = bg.discordMock.calls.filter(c => c.pathname.includes('/video-progress'));
+    assert.ok(progressCalls.length > 0, 'Must execute quests automatically on startup');
+  });
 });
 
 test('Tier 4 - Real-World Application Scenarios (Integration Workflows)', async (t) => {

@@ -1601,12 +1601,31 @@ chrome.runtime.onStartup.addListener(async () => {
   await registerNetRules();
   setupPassiveTokenSniffer();
   setupUpdateAlarm();
-  const stored = await chrome.storage.local.get(['isRunning', 'runnerState', 'token']);
+  const stored = await chrome.storage.local.get(['isRunning', 'runnerState', 'token', 'autoRunEnabled']);
+  const autoRun = stored.autoRunEnabled !== false;
+
   if (stored.isRunning || stored.runnerState?.status === 'RUNNING') {
     await addLog(msg('🔄 Detected unfinished run after browser restart. Resuming...', '🔄 Phát hiện tiến trình chưa hoàn tất sau khi khởi động lại trình duyệt. Đang tiếp tục...'));
     if (stored.token) {
       executeQuests(stored.token).catch(() => {});
     }
+  } else if (autoRun) {
+    // Khi bật tự động, mỗi lần mở trình duyệt lên sẽ kiểm tra nhiệm vụ và làm luôn
+    getOrExtractToken().then(async (t) => {
+      if (t) {
+        await addLog(msg('⚡ Browser opened with Auto-run enabled — checking quests and executing...', '⚡ Mở trình duyệt khi bật tự động — đang kiểm tra nhiệm vụ và thực hiện...'));
+        try {
+          await refreshDiscordData(t);
+        } catch (e) {
+          console.warn('[onStartup] refreshDiscordData warning:', e);
+        }
+        if (!isRunning) {
+          executeQuests(t).catch(err => {
+            console.error('[onStartup] executeQuests error:', err);
+          });
+        }
+      }
+    }).catch(() => {});
   } else {
     getOrExtractToken().then(t => {
       if (t) refreshDiscordData(t).catch(() => {});
