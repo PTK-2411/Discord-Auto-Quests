@@ -1,10 +1,10 @@
-// Discord Auto Quests - Popup Script (v2.4.1)
+// Discord Auto Quests - Popup Script (v2.4.2)
 
 // i18n Translations Dictionary (Default: English)
 const TRANSLATIONS = {
   en: {
     appTitle: 'Auto Quests',
-    subtitle: 'PTK Tool • v2.4.1 by PTKhoa',
+    subtitle: 'PTK Tool • v2.4.2 by PTKhoa',
     autoRunTitle: 'Auto-run when opening discord.com',
     autoRun: 'Auto',
     notConnected: 'Not connected',
@@ -43,6 +43,8 @@ const TRANSLATIONS = {
     failed: 'Failed',
     skipped: 'Skipped',
     runSingleQuest: 'Run',
+    showExpiredQuests: 'Show expired quests',
+    hideExpiredQuests: 'Hide expired quests',
     toastStartSingleSuccess: 'Quest started!',
     toastAlreadyRunning: 'A process is currently running!',
     footerAuthor: 'PTK Tool by PTKhoa',
@@ -76,7 +78,7 @@ const TRANSLATIONS = {
   },
   vi: {
     appTitle: 'Auto Quests',
-    subtitle: 'PTK Tool • v2.4.1 by PTKhoa',
+    subtitle: 'PTK Tool • v2.4.2 by PTKhoa',
     autoRunTitle: 'Tự động chạy khi mở tab discord.com',
     autoRun: 'Tự động',
     notConnected: 'Chưa kết nối',
@@ -115,6 +117,8 @@ const TRANSLATIONS = {
     failed: 'Thất bại',
     skipped: 'Bỏ qua',
     runSingleQuest: 'Làm',
+    showExpiredQuests: 'Hiện nhiệm vụ đã hết hạn',
+    hideExpiredQuests: 'Ẩn nhiệm vụ đã hết hạn',
     toastStartSingleSuccess: 'Đã bắt đầu làm nhiệm vụ!',
     toastAlreadyRunning: 'Tiến trình nhiệm vụ đang chạy, vui lòng chờ!',
     footerAuthor: 'PTK Tool by PTKhoa',
@@ -416,10 +420,25 @@ function formatCountdown(countdown) {
   return m > 0 ? `${m}m ${s}s ${t('remaining')}` : `${s}s ${t('remaining')}`;
 }
 
+let showExpiredQuests = false;
+
+function toggleExpiredQuests(forceVal) {
+  if (typeof forceVal === 'boolean') {
+    showExpiredQuests = forceVal;
+  } else {
+    showExpiredQuests = !showExpiredQuests;
+  }
+  renderQuests(lastCachedQuests);
+}
+
 function renderQuests(quests = []) {
   lastCachedQuests = quests;
   if (questCount) questCount.textContent = quests.length;
   if (!questList) return;
+
+  const expiredQuests = quests.filter(q => q.state === 'expired');
+  const activeQuests = quests.filter(q => q.state !== 'expired');
+  const displayQuests = showExpiredQuests ? quests : activeQuests;
 
   if (quests.length === 0) {
     const isUserConnected = userName && userName.textContent !== t('notConnected') && userName.textContent !== 'Not connected' && userName.textContent !== 'Chưa kết nối';
@@ -446,21 +465,44 @@ function renderQuests(quests = []) {
     return;
   }
 
+  // If all quests are expired and showExpiredQuests is false, show empty message with toggle button
+  if (displayQuests.length === 0 && expiredQuests.length > 0) {
+    questList.innerHTML = `
+      <div class="empty-state">
+        <span class="empty-icon">✨</span>
+        <p><strong>${t('emptyQuestsAllDoneStrong')}</strong> ${t('emptyQuestsAllDoneText')}</p>
+      </div>
+      <div class="expired-toggle-wrap">
+        <button type="button" id="btnToggleExpired" class="btn-toggle-expired">
+          👁️ ${t('showExpiredQuests')} (${expiredQuests.length})
+        </button>
+      </div>
+    `;
+    const toggleBtn = questList.querySelector ? questList.querySelector('#btnToggleExpired') : document.getElementById('btnToggleExpired');
+    if (toggleBtn && toggleBtn.addEventListener) {
+      toggleBtn.addEventListener('click', () => {
+        showExpiredQuests = true;
+        renderQuests(lastCachedQuests);
+      });
+    }
+    return;
+  }
+
   // Update in-place to avoid UI flicker
   const existingCards = questList.querySelectorAll('.quest-card');
-  const canUpdateInPlace = existingCards.length === quests.length;
+  const canUpdateInPlace = existingCards.length === displayQuests.length;
 
   if (canUpdateInPlace) {
     let matchesAll = true;
-    for (let i = 0; i < quests.length; i++) {
-      if (existingCards[i].dataset.questId !== quests[i].id) {
+    for (let i = 0; i < displayQuests.length; i++) {
+      if (existingCards[i].dataset.questId !== displayQuests[i].id) {
         matchesAll = false;
         break;
       }
     }
 
     if (matchesAll) {
-      quests.forEach((q, i) => {
+      displayQuests.forEach((q, i) => {
         const card = existingCards[i];
         const isRunningThis = q.state === 'running';
         const percent = Math.min(100, Math.max(0, Math.round(((q.target - q.countdown) / (q.target || 1)) * 100))) || 0;
@@ -511,13 +553,19 @@ function renderQuests(quests = []) {
           }
         }
       });
+
+      // Update toggle button text if present
+      const toggleBtn = questList.querySelector ? questList.querySelector('#btnToggleExpired') : null;
+      if (toggleBtn && expiredQuests.length > 0) {
+        toggleBtn.textContent = `${showExpiredQuests ? `🙈 ${t('hideExpiredQuests')}` : `👁️ ${t('showExpiredQuests')}`} (${expiredQuests.length})`;
+      }
       return;
     }
   }
 
   // Render cards
   questList.innerHTML = '';
-  quests.forEach((q) => {
+  displayQuests.forEach((q) => {
     const card = document.createElement('div');
     const isRunningThis = q.state === 'running';
     card.className = `quest-card ${isRunningThis ? 'running' : ''}`;
@@ -562,6 +610,26 @@ function renderQuests(quests = []) {
 
     questList.appendChild(card);
   });
+
+  // Append toggle button if there are expired quests
+  if (expiredQuests.length > 0) {
+    const toggleWrap = document.createElement('div');
+    toggleWrap.className = 'expired-toggle-wrap';
+    const toggleBtnText = showExpiredQuests ? `🙈 ${t('hideExpiredQuests')}` : `👁️ ${t('showExpiredQuests')}`;
+    toggleWrap.innerHTML = `
+      <button type="button" id="btnToggleExpired" class="btn-toggle-expired">
+        ${toggleBtnText} (${expiredQuests.length})
+      </button>
+    `;
+    const toggleBtn = toggleWrap.querySelector ? toggleWrap.querySelector('#btnToggleExpired') : null;
+    if (toggleBtn && toggleBtn.addEventListener) {
+      toggleBtn.addEventListener('click', () => {
+        showExpiredQuests = !showExpiredQuests;
+        renderQuests(lastCachedQuests);
+      });
+    }
+    questList.appendChild(toggleWrap);
+  }
 }
 
 let lastCachedLogs = [];
@@ -615,8 +683,7 @@ function updateRunningUI(running, isStopping = false) {
     if (runBtnText) runBtnText.textContent = t('stopping');
     if (statusIndicator) {
       statusIndicator.textContent = t('stopping');
-      statusIndicator.className = 'ready-badge';
-      statusIndicator.style.color = 'var(--warning)';
+      statusIndicator.className = 'status-pill stopping';
     }
   } else if (running) {
     runBtn.classList.add('running');
@@ -624,8 +691,7 @@ function updateRunningUI(running, isStopping = false) {
     if (runBtnText) runBtnText.textContent = t('stop');
     if (statusIndicator) {
       statusIndicator.textContent = t('running');
-      statusIndicator.className = 'ready-badge';
-      statusIndicator.style.color = 'var(--info)';
+      statusIndicator.className = 'status-pill running';
     }
   } else {
     runBtn.classList.remove('running');
@@ -633,8 +699,7 @@ function updateRunningUI(running, isStopping = false) {
     if (runBtnText) runBtnText.textContent = t('startNow');
     if (statusIndicator) {
       statusIndicator.textContent = t('ready');
-      statusIndicator.className = 'ready-badge';
-      statusIndicator.style.color = 'var(--success)';
+      statusIndicator.className = 'status-pill ready';
     }
   }
 }
@@ -871,7 +936,7 @@ if (runBtn) {
       if (runBtnText) runBtnText.textContent = t('starting');
       if (statusIndicator) {
         statusIndicator.textContent = t('starting');
-        statusIndicator.style.color = 'var(--info)';
+        statusIndicator.className = 'status-pill starting';
       }
 
       chrome.runtime.sendMessage({ action: 'START_RUN' }, (response) => {
@@ -906,7 +971,7 @@ if (refreshBtn) {
     refreshBtn.disabled = true;
     if (statusIndicator) {
       statusIndicator.textContent = t('refreshing');
-      statusIndicator.style.color = 'var(--info)';
+      statusIndicator.className = 'status-pill refreshing';
     }
 
     chrome.runtime.sendMessage({ action: 'REFRESH_DATA' }, (response) => {
@@ -1252,7 +1317,7 @@ function startSingleQuest(questId) {
     updateRunningUI(true, false);
     if (statusIndicator) {
       statusIndicator.textContent = t('starting');
-      statusIndicator.style.color = 'var(--info)';
+      statusIndicator.className = 'status-pill starting';
     }
 
     chrome.runtime.sendMessage({ action: 'START_SINGLE_QUEST', questId }, (response) => {

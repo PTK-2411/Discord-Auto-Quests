@@ -335,8 +335,17 @@ test('Tier 2 - F5: Popup UI Dashboard Boundaries & Edge Cases', async (t) => {
       state: 'waiting'
     };
 
-    // 1. Test in default English
+    // 1. By default, expired quests are hidden and toggle button is rendered
     popup.sandbox.renderQuests([expiredQuest, waitingQuest]);
+    assert.equal(popup.elements.questList.children.length, 2, 'Should render 1 active card + 1 toggle wrap');
+    const waitCardDefault = popup.elements.questList.children[0];
+    const toggleWrapDefault = popup.elements.questList.children[1];
+    assert.ok(waitCardDefault.innerHTML.includes('Active Quest'), 'Active quest is shown');
+    assert.ok(toggleWrapDefault.innerHTML.includes('Show expired quests'), 'Toggle button shows in EN');
+
+    // Toggle expired quests ON
+    popup.sandbox.toggleExpiredQuests(true);
+    assert.equal(popup.elements.questList.children.length, 3, 'Should render 2 quest cards + 1 toggle wrap');
     const expCardEn = popup.elements.questList.children[0];
     const waitCardEn = popup.elements.questList.children[1];
 
@@ -353,10 +362,12 @@ test('Tier 2 - F5: Popup UI Dashboard Boundaries & Edge Cases', async (t) => {
     popup.sandbox.renderQuests([expiredQuest, waitingQuest]);
     const expCardVi = popup.elements.questList.children[0];
     const waitCardVi = popup.elements.questList.children[1];
+    const toggleWrapVi = popup.elements.questList.children[2];
 
     assert.ok(expCardVi.innerHTML.includes('status-badge expired'), 'Expired badge class must be present');
     assert.ok(expCardVi.innerHTML.includes('Hết hạn'), 'Vietnamese expired badge must display Hết hạn');
     assert.equal(expCardVi.innerHTML.includes('btn-quest-action'), false, 'Vietnamese expired quest must NOT render run button');
+    assert.ok(toggleWrapVi.innerHTML.includes('Ẩn nhiệm vụ đã hết hạn'), 'Toggle button shows in VI');
 
     assert.ok(waitCardVi.innerHTML.includes('status-badge waiting'), 'Waiting badge class must be present');
     assert.ok(waitCardVi.innerHTML.includes('Đang chờ'), 'Vietnamese waiting badge must display Đang chờ');
