@@ -484,6 +484,9 @@ test('Tier 1 & Tier 2 - F8: GitHub Auto-Update Engine & Popup Banner UI', async 
     assert.equal(compare('2.4.1', '2.4.0'), 1, '2.4.1 > 2.4.0');
     assert.equal(compare('v2.4.0', '2.4.1'), -1, 'v-prefix stripped');
     assert.equal(compare('2.4', '2.4.0'), 0, 'shorthand 2.4 treated as 2.4.0');
+    assert.equal(compare('2.4.1.1', '2.4.2'), -1, '2.4.1.1 < 2.4.2');
+    assert.equal(compare('2.4.1.1', '2.4.1.1'), 0, '2.4.1.1 === 2.4.1.1');
+    assert.equal(compare('2.4.1.2', '2.4.1.1'), 1, '2.4.1.2 > 2.4.1.1');
     assert.equal(compare('3.0.0', '2.9.9'), 1, 'major takes precedence');
     assert.equal(compare('', '2.4.0'), -1, 'empty string handled safely');
     assert.equal(compare(null, '2.4.0'), -1, 'null handled safely');

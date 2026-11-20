@@ -1143,25 +1143,26 @@ const GITHUB_DOWNLOAD_ZIP_URL = 'https://github.com/PTK-2411/Discord-Auto-Quests
 const UPDATE_CHECK_ALARM = 'UPDATE_CHECK_ALARM';
 
 function parseSemVer(versionStr) {
-  if (typeof versionStr !== 'string') return [0, 0, 0];
+  if (typeof versionStr !== 'string') return [0, 0, 0, 0];
   const cleaned = versionStr.trim().replace(/^[vV]/, '');
   const parts = cleaned.split(/[-+]/)[0].split('.').map(n => parseInt(n, 10) || 0);
-  while (parts.length < 3) parts.push(0);
-  return parts.slice(0, 3);
+  while (parts.length < 4) parts.push(0);
+  return parts.slice(0, 4);
 }
 
 function compareVersions(local, remote) {
-  const [lMajor, lMinor, lPatch] = parseSemVer(local);
-  const [rMajor, rMinor, rPatch] = parseSemVer(remote);
-
-  if (lMajor !== rMajor) return lMajor > rMajor ? 1 : -1;
-  if (lMinor !== rMinor) return lMinor > rMinor ? 1 : -1;
-  if (lPatch !== rPatch) return lPatch > rPatch ? 1 : -1;
+  const l = parseSemVer(local);
+  const r = parseSemVer(remote);
+  for (let i = 0; i < Math.max(l.length, r.length); i++) {
+    const lPart = l[i] || 0;
+    const rPart = r[i] || 0;
+    if (lPart !== rPart) return lPart > rPart ? 1 : -1;
+  }
   return 0;
 }
 
 async function checkForUpdates() {
-  const currentVersion = (typeof chrome !== 'undefined' && chrome.runtime?.getManifest?.()?.version) || '2.4.1';
+  const currentVersion = (typeof chrome !== 'undefined' && chrome.runtime?.getManifest?.()?.version) || '2.4.1.1';
   let latestVersion = null;
 
   // 1. Fetch package.json from raw GitHub
